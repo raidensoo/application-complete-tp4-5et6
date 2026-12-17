@@ -1,0 +1,61 @@
+@base = http://localhost:3000/api
+@token = COLLER_LE_TOKEN_ICI
+
+### 1. GET /api/users sans token : 401 "Token manquant"
+GET {{base}}/users
+
+### 2. Login, mauvais mot de passe : 401 "Email ou mot de passe incorrect"
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "amine@example.com", "password": "faux" }
+
+### 3. Login avec email = { "$ne": null } : 400 (injection NoSQL bloquée)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": { "$ne": null }, "password": "x" }
+
+### 4. Login, bons identifiants : 200 { token, user } (copier le token dans @token)
+POST {{base}}/auth/login
+Content-Type: application/json
+
+{ "email": "amine@example.com", "password": "Passw0rd!" }
+
+### 5. GET /api/users avec token : 200, 5 utilisateurs sans password
+GET {{base}}/users
+Authorization: Bearer {{token}}
+
+### 6. GET /api/users avec un token modifié : 401 "Token invalide ou expiré"
+GET {{base}}/users
+Authorization: Bearer abc.def.ghi
+
+### 7. GET /api/auth/me : l'utilisateur du token
+GET {{base}}/auth/me
+Authorization: Bearer {{token}}
+
+### 8. Ajouter : 201
+POST {{base}}/users
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "name": "Nour Hamdi", "email": "nour@example.com",
+  "password": "Passw0rd!", "title": "Support" }
+
+### 9. Même email : 409
+POST {{base}}/users
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "name": "Nour Bis", "email": "nour@example.com", "password": "Passw0rd!" }
+
+### 10. Modifier (coller un vrai id) : 200
+PUT {{base}}/users/COLLER_UN_ID
+Content-Type: application/json
+Authorization: Bearer {{token}}
+
+{ "title": "Lead Support" }
+
+### 11. Supprimer (coller un vrai id) : 204
+DELETE {{base}}/users/COLLER_UN_ID
+Authorization: Bearer {{token}}
